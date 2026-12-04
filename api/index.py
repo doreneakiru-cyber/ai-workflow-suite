@@ -1,9 +1,7 @@
 import os
-import base64
-from typing import Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
@@ -17,33 +15,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+client = genai.Client()
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-def get_gemini_client():
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise HTTPException(
-            status_code=500,
-            detail="GEMINI_API_KEY is missing in Vercel Settings -> Environment Variables. Add it and Redeploy."
-        )
-    return genai.Client(api_key=api_key)
-
-@app.get("/", response_class=HTMLResponse)
+@app.get("/")
 async def serve_index():
-    html_path = os.path.join(BASE_DIR, "index.html")
-    with open(html_path, "r", encoding="utf-8") as f:
-        return HTMLResponse(content=f.read())
+    return FileResponse(os.path.join(BASE_DIR, "index.html"))
 
 @app.get("/script.js")
 async def serve_script():
-    js_path = os.path.join(BASE_DIR, "script.js")
-    with open(js_path, "r", encoding="utf-8") as f:
-        return Response(content=f.read(), media_type="application/javascript")
-
-class ExpensePayload(BaseModel):
-    text: Optional[str] = ""
-    image_base64: Optional[str] = None
-    mime_type: Optional[str] = "image/jpeg"
+    return FileResponse(os.path.join(BASE_DIR, "script.js"))
 
 class TextPayload(BaseModel):
     text: str
@@ -64,24 +45,13 @@ class TriageResult(BaseModel):
     drafted_reply: str = Field(description="Polite, ready-to-send customer response")
 
 @app.post("/api/extract-expense", response_model=ExpenseExtraction)
-async def extract_expense(payload: ExpensePayload):
-    has_text = bool(payload.text and payload.text.strip())
-    has_image = bool(payload.image_base64)
-    if not has_text and not has_image:
-        raise HTTPException(status_code=400, detail="Provide receipt text or upload a receipt image.")
-
-    client = get_gemini_client()
-    contents = list()
-    if has_image:
-        raw_bytes = base64.b64decode(payload.image_base64)
-        contents.append(types.Part.from_bytes(data=raw_bytes, mime_type=payload.mime_type or "image/jpeg"))
-    prompt_text = f"Extract structured expense details from this receipt or M-Pesa SMS.\n{payload.text or ''}".strip()
-    contents.append(prompt_text)
-
+async def extract_expense(payload: TextPayload):
+    if not payload.text.strip():
+        raise HTTPException(status_code=400, detail="Input text cannot be empty.")
     try:
         response = client.models.generate_content(
             model="gemini-2.5-flash",
-            contents=contents,
+            contents=f"Extract structured expense details from this receipt or M-Pesa SMS:\n\n{payload.text}",
             config=types.GenerateContentConfig(
                 system_instruction="You are an automated financial data extraction pipeline. Extract exact figures and categorize accurately.",
                 response_mime_type="application/json",
@@ -91,14 +61,12 @@ async def extract_expense(payload: ExpensePayload):
         )
         return response.parsed
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Extraction error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/triage-inquiry", response_model=TriageResult)
 async def triage_inquiry(payload: TextPayload):
     if not payload.text.strip():
-        raise HTTPException(status_code=400, detail="Customer inquiry text cannot be empty.")
-
-    client = get_gemini_client()
+        raise HTTPException(status_code=400, detail="Input text cannot be empty.")
     try:
         response = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -112,4 +80,4 @@ async def triage_inquiry(payload: TextPayload):
         )
         return response.parsed
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Triage error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))

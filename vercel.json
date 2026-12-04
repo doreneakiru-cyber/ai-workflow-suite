@@ -1,10 +1,5 @@
 {
-  "functions": {
-    "api/index.py": {
-      "includeFiles": "{index.html,script.js}"
-    }
-  },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index.py" }
+    { "source": "/api/(.*)", "destination": "/api/index.py" }
   ]
 }
