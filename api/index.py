@@ -3,7 +3,7 @@ import base64
 from typing import Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
@@ -17,16 +17,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-client = genai.Client()
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-@app.get("/")
+def get_gemini_client():
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(
+            status_code=500,
+            detail="GEMINI_API_KEY is missing in Vercel Settings -> Environment Variables. Add it and Redeploy."
+        )
+    return genai.Client(api_key=api_key)
+
+@app.get("/", response_class=HTMLResponse)
 async def serve_index():
-    return FileResponse(os.path.join(BASE_DIR, "index.html"))
+    html_path = os.path.join(BASE_DIR, "index.html")
+    with open(html_path, "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read())
 
 @app.get("/script.js")
 async def serve_script():
-    return FileResponse(os.path.join(BASE_DIR, "script.js"))
+    js_path = os.path.join(BASE_DIR, "script.js")
+    with open(js_path, "r", encoding="utf-8") as f:
+        return Response(content=f.read(), media_type="application/javascript")
 
 class ExpensePayload(BaseModel):
     text: Optional[str] = ""
@@ -58,6 +70,7 @@ async def extract_expense(payload: ExpensePayload):
     if not has_text and not has_image:
         raise HTTPException(status_code=400, detail="Provide receipt text or upload a receipt image.")
 
+    client = get_gemini_client()
     contents = list()
     if has_image:
         raw_bytes = base64.b64decode(payload.image_base64)
@@ -84,6 +97,8 @@ async def extract_expense(payload: ExpensePayload):
 async def triage_inquiry(payload: TextPayload):
     if not payload.text.strip():
         raise HTTPException(status_code=400, detail="Customer inquiry text cannot be empty.")
+
+    client = get_gemini_client()
     try:
         response = client.models.generate_content(
             model="gemini-2.5-flash",
