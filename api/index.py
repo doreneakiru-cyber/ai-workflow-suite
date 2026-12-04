@@ -1,6 +1,7 @@
 import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
@@ -14,8 +15,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize Gemini client (reads GEMINI_API_KEY from environment variables)
 client = genai.Client()
+
+# --- Serve Frontend Files ---
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+@app.get("/")
+async def serve_index():
+    return FileResponse(os.path.join(BASE_DIR, "index.html"))
+
+@app.get("/script.js")
+async def serve_script():
+    return FileResponse(os.path.join(BASE_DIR, "script.js"))
 
 # --- Input Models ---
 class TextPayload(BaseModel):
