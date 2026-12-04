@@ -1,33 +1,19 @@
 import os
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from flask import Flask, request, jsonify, send_from_directory
+from flask_cors import CORS
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 
-app = FastAPI()
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-client = genai.Client()
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app = Flask(__name__, static_folder=BASE_DIR)
+CORS(app)
 
-@app.get("/")
-async def serve_index():
-    return FileResponse(os.path.join(BASE_DIR, "index.html"))
-
-@app.get("/script.js")
-async def serve_script():
-    return FileResponse(os.path.join(BASE_DIR, "script.js"))
-
-class TextPayload(BaseModel):
-    text: str
+def get_client():
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY is missing in Vercel Environment Variables.")
+    return genai.Client(api_key=api_key)
 
 class ExpenseExtraction(BaseModel):
     transaction_id: str = Field(description="Receipt number or M-Pesa code, or 'N/A'")
@@ -44,14 +30,25 @@ class TriageResult(BaseModel):
     routed_department: str = Field(description="Target queue e.g., Logistics Team, Finance Desk, Customer Care")
     drafted_reply: str = Field(description="Polite, ready-to-send customer response")
 
-@app.post("/api/extract-expense", response_model=ExpenseExtraction)
-async def extract_expense(payload: TextPayload):
-    if not payload.text.strip():
-        raise HTTPException(status_code=400, detail="Input text cannot be empty.")
+@app.route("/")
+def serve_index():
+    return send_from_directory(BASE_DIR, "index.html")
+
+@app.route("/script.js")
+def serve_script():
+    return send_from_directory(BASE_DIR, "script.js")
+
+@app.route("/api/extract-expense", methods=["POST"])
+def extract_expense():
+    data = request.get_json(silent=True) or {}
+    text = (data.get("text") or "").strip()
+    if not text:
+        return jsonify({"detail": "Input text cannot be empty."}), 400
     try:
+        client = get_client()
         response = client.models.generate_content(
             model="gemini-2.5-flash",
-            contents=f"Extract structured expense details from this receipt or M-Pesa SMS:\n\n{payload.text}",
+            contents=f"Extract structured expense details from this receipt or M-Pesa SMS:\n\n{text}",
             config=types.GenerateContentConfig(
                 system_instruction="You are an automated financial data extraction pipeline. Extract exact figures and categorize accurately.",
                 response_mime_type="application/json",
@@ -59,18 +56,21 @@ async def extract_expense(payload: TextPayload):
                 temperature=0.1,
             ),
         )
-        return response.parsed
+        return jsonify(response.parsed.model_dump())
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return jsonify({"detail": str(e)}), 500
 
-@app.post("/api/triage-inquiry", response_model=TriageResult)
-async def triage_inquiry(payload: TextPayload):
-    if not payload.text.strip():
-        raise HTTPException(status_code=400, detail="Input text cannot be empty.")
+@app.route("/api/triage-inquiry", methods=["POST"])
+def triage_inquiry():
+    data = request.get_json(silent=True) or {}
+    text = (data.get("text") or "").strip()
+    if not text:
+        return jsonify({"detail": "Input text cannot be empty."}), 400
     try:
+        client = get_client()
         response = client.models.generate_content(
             model="gemini-2.5-flash",
-            contents=f"Analyze, route, and draft a reply for this customer inquiry:\n\n{payload.text}",
+            contents=f"Analyze, route, and draft a reply for this customer inquiry:\n\n{text}",
             config=types.GenerateContentConfig(
                 system_instruction="You are an automated customer support triage workflow. Classify urgency accurately and write concise, helpful replies.",
                 response_mime_type="application/json",
@@ -78,6 +78,6 @@ async def triage_inquiry(payload: TextPayload):
                 temperature=0.3,
             ),
         )
-        return response.parsed
+        return jsonify(response.parsed.model_dump())
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return jsonify({"detail": str(e)}), 500
