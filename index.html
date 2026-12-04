@@ -6,28 +6,28 @@
   <title>OpsFlow AI — Business Operations &amp; Triage Suite</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; display: flex; min-height: 100vh; font-size: 13px; }
-    aside { width: 215px; background: #0f172a; color: #cbd5e1; padding: 18px 14px; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; display: flex; min-height: 100vh; font-size: 13px; }
+    aside { width: 210px; background: #0f172a; color: #cbd5e1; padding: 18px 14px; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
     .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 16px; padding-bottom: 16px; border-bottom: 1px solid #1e293b; }
-    .logo-box { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #2563eb, #10b981); display: grid; place-items: center; color: #fff; font-weight: 800; }
+    .logo { width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(135deg, #2563eb, #10b981); display: grid; place-items: center; color: #fff; font-weight: 800; }
     nav { margin-top: 16px; display: flex; flex-direction: column; gap: 4px; }
     .nav-btn { background: none; border: none; color: #94a3b8; text-align: left; padding: 9px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; }
     .nav-btn:hover, .nav-btn.active { background: #1e293b; color: #fff; }
     .side-foot { border-top: 1px solid #1e293b; padding-top: 12px; font-size: 11px; color: #64748b; }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; margin-right: 6px; }
-    .main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-    header h1 { font-size: 17px; font-weight: 700; }
+    header h1 { font-size: 17px; }
     .sub { font-size: 12px; color: #64748b; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; padding: 18px 22px 0; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; padding: 18px 22px 0; }
     .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; }
     .kpi-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; }
-    .kpi-val { font-size: 19px; font-weight: 700; margin-top: 4px; }
+    .kpi-val { font-size: 18px; font-weight: 700; margin-top: 4px; }
     .kpi-val.green { color: #059669; }
     .alert { margin: 14px 22px 0; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; display: none; }
     .alert.err { display: block; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .alert.ok { display: block; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-    .grid { padding: 16px 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+    .grid { padding: 16px 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 18px; }
     .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 9px; display: flex; flex-direction: column; overflow: hidden; }
     .card-top { background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .kicker { font-size: 10px; font-weight: 700; text-transform: uppercase; display: block; }
@@ -37,11 +37,10 @@
     .body { padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
     label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
     textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 9px 11px; font-size: 13px; font-family: inherit; resize: vertical; }
-    textarea:focus { outline: none; border-color: #2563eb; }
     .upload-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 8px 10px; font-size: 12px; }
     .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
     button { cursor: pointer; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 8px 13px; border: 1px solid transparent; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button:disabled { opacity: 0.6; }
     .btn-dark { background: #0f172a; color: #fff; }
     .btn-green { background: #059669; color: #fff; }
     .btn-soft-b { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; padding: 6px 10px; }
@@ -50,10 +49,10 @@
     .btn-red { background: none; color: #dc2626; padding: 6px 10px; }
     .tbl-wrap { border: 1px solid #e2e8f0; border-radius: 6px; overflow-x: auto; max-height: 220px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-    th { background: #f8fafc; color: #475569; padding: 8px 9px; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; }
+    th { background: #f8fafc; color: #475569; padding: 8px 9px; border-bottom: 1px solid #e2e8f0; }
     td { padding: 8px 9px; border-bottom: 1px solid #f1f5f9; }
     .pill { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #eff6ff; color: #1d4ed8; }
-    .triage-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .triage { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .meta { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge { background: #fff; border: 1px solid #cbd5e1; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
     .prio-High { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
@@ -69,7 +68,7 @@
 <body>
   <aside>
     <div>
-      <div class="brand"><div class="logo-box">O</div><span>OpsFlow AI</span></div>
+      <div class="brand"><div class="logo">O</div><span>OpsFlow AI</span></div>
       <nav>
         <button class="nav-btn active" onclick="window.scrollTo({top:0,behavior:'smooth'})">Operations Overview</button>
         <button class="nav-btn" onclick="document.getElementById('sec-exp').scrollIntoView({behavior:'smooth'})">Receipt &amp; SMS Extractor</button>
@@ -83,7 +82,7 @@
     </div>
   </aside>
 
-  <div class="main-wrap">
+  <div class="wrap">
     <header>
       <div>
         <h1>AI Business Operations &amp; Triage Suite</h1>
@@ -116,8 +115,8 @@
             <textarea id="expense-input" rows="3" placeholder="Paste M-Pesa confirmation text or upload a receipt photo below..."></textarea>
           </div>
           <div class="upload-row">
-            <span><strong>Or Upload Receipt Photo:</strong> <span id="file-label">None selected</span></span>
-            <input type="file" id="receipt-file" accept="image/*" style="max-width:190px; font-size:11px;" onchange="handleFileSelect(event)" />
+            <span><strong>Receipt Photo:</strong> <span id="file-label">None selected</span></span>
+            <input type="file" id="receipt-file" accept="image/*" style="max-width:185px; font-size:11px;" onchange="handleFileSelect(event)" />
           </div>
           <div class="row">
             <button id="btn-extract" class="btn-dark" onclick="runExpenseWorkflow()">Extract &amp; Log Expense →</button>
@@ -134,3 +133,50 @@
 
       <section id="sec-tri" class="card">
         <div class="card-top">
+          <div><span class="kicker green-txt">Customer Support Desk</span><h2>Smart Customer Inquiry Triage</h2></div>
+        </div>
+        <div class="body">
+          <div>
+            <label for="inquiry-input">Incoming Customer Message or Email</label>
+            <textarea id="inquiry-input" rows="3" placeholder="Paste customer message, order inquiry, or complaint..."></textarea>
+          </div>
+          <div>
+            <button id="btn-triage" class="btn-green" onclick="runTriageWorkflow()">Classify, Route &amp; Draft Reply →</button>
+          </div>
+          <div class="triage">
+            <div class="meta">
+              <span class="badge"><strong>Category:</strong> <span id="out-category">—</span></span>
+              <span id="prio-badge" class="badge"><strong>Priority:</strong> <span id="out-priority">—</span></span>
+              <span class="badge"><strong>Team:</strong> <span id="out-route">—</span></span>
+            </div>
+            <div>
+              <div class="reply-head">
+                <span>Drafted Customer Response</span>
+                <button class="btn-soft-b" onclick="copyDraftReply()">Copy Response</button>
+              </div>
+              <div id="out-reply" class="reply">Submit an inquiry above to generate a categorized ticket and ready-to-send reply...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div>
+        <strong>1. Paste Text or Upload Photo</strong>
+        Paste any M-Pesa confirmation SMS, upload a receipt image, or enter a customer inquiry.
+      </div>
+      <div>
+        <strong>2. Automated AI Extraction</strong>
+        Extracts vendor, amount, and category into your saved ledger, or routes customer inquiries by priority.
+      </div>
+      <div>
+        <strong>3. Export &amp; Respond</strong>
+        Download your expense ledger as a CSV file for bookkeeping or copy drafted replies in one click.
+      </div>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

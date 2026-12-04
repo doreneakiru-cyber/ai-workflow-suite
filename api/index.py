@@ -58,7 +58,7 @@ async def extract_expense(payload: ExpensePayload):
     if not has_text and not has_image:
         raise HTTPException(status_code=400, detail="Provide receipt text or upload a receipt image.")
 
-    contents = []
+    contents = list()
     if has_image:
         raw_bytes = base64.b64decode(payload.image_base64)
         contents.append(types.Part.from_bytes(data=raw_bytes, mime_type=payload.mime_type or "image/jpeg"))

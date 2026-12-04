@@ -1,9 +1,3 @@
----
-
-### 2. Replace `script.js` (Fixed Array Brackets & File Indexing)
-Notice in the earlier `script.js` a few `[0]` and `[]` brackets were stripped by the formatter. Select all inside **`script.js`** (**Ctrl + A**), paste this fixed code, and press **Ctrl + S**:
-
-```javascript
 let extractedLedger = JSON.parse(localStorage.getItem("opsflow_ledger") || "[]");
 let triagedCount = Number(localStorage.getItem("opsflow_tickets") || "0");
 let selectedImageBase64 = null;
@@ -12,7 +6,7 @@ let selectedImageMime = "image/jpeg";
 function showBanner(msg, type = "ok") {
   const el = document.getElementById("status-banner");
   el.textContent = msg;
-  el.className = `alert ${type}`;
+  el.className = "alert " + type;
   setTimeout(() => { el.className = "alert"; }, 4500);
 }
 
@@ -25,26 +19,28 @@ function updateStats() {
   document.getElementById("stat-receipts").textContent = extractedLedger.length;
   document.getElementById("stat-tickets").textContent = triagedCount;
   const totalKES = extractedLedger.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  document.getElementById("stat-spend").textContent = `KES ${totalKES.toLocaleString("en-KE", { minimumFractionDigits: 2 })}`;
+  document.getElementById("stat-spend").textContent = "KES " + totalKES.toLocaleString("en-KE", { minimumFractionDigits: 2 });
 
   if (extractedLedger.length > 0) {
     const totals = {};
-    extractedLedger.forEach(i => { totals[i.category] = (totals[i.category] || 0) + (Number(i.amount) || 0); });
-    const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-    document.getElementById("stat-top-cat").textContent = sorted[0][0];
+    extractedLedger.forEach(i => {
+      totals[i.category] = (totals[i.category] || 0) + (Number(i.amount) || 0);
+    });
+    const sorted = Object.entries(totals).sort((a, b) => b.at(1) - a.at(1));
+    document.getElementById("stat-top-cat").textContent = sorted.at(0).at(0);
   } else {
     document.getElementById("stat-top-cat").textContent = "—";
   }
 }
 
 function handleFileSelect(event) {
-  const file = event.target.files[0];
+  const file = event.target.files.item(0);
   if (!file) return;
   selectedImageMime = file.type || "image/jpeg";
   document.getElementById("file-label").textContent = file.name;
   const reader = new FileReader();
   reader.onload = () => {
-    selectedImageBase64 = reader.result.split(",")[1];
+    selectedImageBase64 = reader.result.split(",").at(1);
   };
   reader.readAsDataURL(file);
 }
@@ -55,7 +51,7 @@ function loadSampleExpense() {
     "INV-8821: Kenya Power & Lighting Co. Prepaid Token Purchase. Amount: KES 2,500.00. Date: 2026-12-03.",
     "SM91J40X2B Confirmed. Ksh1,200.00 sent to TOTALENERGIES WESTLANDS for fuel on 3/12/26 at 4:10 PM."
   ];
-  document.getElementById("expense-input").value = samples[Math.floor(Math.random() * samples.length)];
+  document.getElementById("expense-input").value = samples.at(Math.floor(Math.random() * samples.length));
 }
 
 function loadSampleInquiry() {
@@ -64,7 +60,7 @@ function loadSampleInquiry() {
     "Good afternoon! Do you offer bulk discounts if we order 20 customized team kits with printed names and numbers?",
     "I was charged twice on my card for invoice #904 earlier today. Please refund the duplicate charge as soon as possible."
   ];
-  document.getElementById("inquiry-input").value = samples[Math.floor(Math.random() * samples.length)];
+  document.getElementById("inquiry-input").value = samples.at(Math.floor(Math.random() * samples.length));
 }
 
 async function runExpenseWorkflow() {
@@ -95,7 +91,7 @@ async function runExpenseWorkflow() {
     document.getElementById("receipt-file").value = "";
     document.getElementById("file-label").textContent = "None selected";
     selectedImageBase64 = null;
-    showBanner(`Logged ${data.currency} ${data.amount} for ${data.vendor_or_recipient}.`, "ok");
+    showBanner("Logged " + data.currency + " " + data.amount + " for " + data.vendor_or_recipient + ".", "ok");
   } catch (err) {
     showBanner(err.message, "err");
   } finally {
@@ -114,28 +110,31 @@ function deleteLedgerRow(idx) {
 function renderExpenseTable() {
   const tbody = document.getElementById("expense-table-body");
   if (extractedLedger.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:18px;">No expenses logged yet.</td></tr>`;
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:18px;">No expenses logged yet.</td></tr>';
     return;
   }
-  tbody.innerHTML = extractedLedger.map((item, idx) => `
-    <tr>
-      <td style="font-family:monospace;color:#475569;">${item.transaction_id}</td>
-      <td style="font-weight:600;">${item.vendor_or_recipient}</td>
-      <td><span class="pill">${item.category}</span></td>
-      <td style="text-align:right;font-weight:700;">${item.currency} ${Number(item.amount).toLocaleString()}</td>
-      <td style="text-align:right;"><button onclick="deleteLedgerRow(${idx})" style="background:none;border:none;color:#94a3b8;padding:2px 6px;">×</button></td>
-    </tr>
-  `).join("");
+  tbody.innerHTML = extractedLedger.map((item, idx) =>
+    '<tr>' +
+      '<td style="font-family:monospace;color:#475569;">' + item.transaction_id + '</td>' +
+      '<td style="font-weight:600;">' + item.vendor_or_recipient + '</td>' +
+      '<td><span class="pill">' + item.category + '</span></td>' +
+      '<td style="text-align:right;font-weight:700;">' + item.currency + ' ' + Number(item.amount).toLocaleString() + '</td>' +
+      '<td style="text-align:right;"><button onclick="deleteLedgerRow(' + idx + ')" style="background:none;border:none;color:#94a3b8;padding:2px 6px;">×</button></td>' +
+    '</tr>'
+  ).join("");
 }
 
 function exportExpensesCSV() {
   if (extractedLedger.length === 0) return showBanner("No expenses logged to export yet.", "err");
   const headers = ["Transaction ID", "Vendor", "Category", "Currency", "Amount", "Date"];
-  const rows = extractedLedger.map(i => [`"${i.transaction_id}"`, `"${i.vendor_or_recipient}"`, `"${i.category}"`, `"${i.currency}"`, i.amount, `"${i.date}"`].join(","));
-  const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv" });
+  const rows = extractedLedger.map(i =>
+    ['"' + i.transaction_id + '"', '"' + i.vendor_or_recipient + '"', '"' + i.category + '"', '"' + i.currency + '"', i.amount, '"' + i.date + '"'].join(",")
+  );
+  const csvContent = headers.join(",") + "\n" + rows.join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `expenses_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = "expenses_" + new Date().toISOString().slice(0, 10) + ".csv";
   a.click();
 }
 
@@ -157,15 +156,15 @@ async function runTriageWorkflow() {
     if (!res.ok) throw new Error(data.detail || "Triage failed");
 
     document.getElementById("out-category").textContent = data.category;
-    document.getElementById("out-priority").textContent = `${data.priority} (${data.sentiment})`;
+    document.getElementById("out-priority").textContent = data.priority + " (" + data.sentiment + ")";
     document.getElementById("out-route").textContent = data.routed_department;
     document.getElementById("out-reply").textContent = data.drafted_reply;
-    document.getElementById("prio-badge").className = `badge prio-${data.priority}`;
+    document.getElementById("prio-badge").className = "badge prio-" + data.priority;
 
     triagedCount++;
     saveState();
     updateStats();
-    showBanner(`Inquiry routed to ${data.routed_department}.`, "ok");
+    showBanner("Inquiry routed to " + data.routed_department + ".", "ok");
   } catch (err) {
     showBanner(err.message, "err");
   } finally {
@@ -181,7 +180,7 @@ function copyDraftReply() {
 
 function clearAllWorkspaceData() {
   if (!confirm("Clear all saved expenses and reset counters?")) return;
-  extractedLedger = [];
+  extractedLedger = new Array();
   triagedCount = 0;
   saveState();
   updateStats();
