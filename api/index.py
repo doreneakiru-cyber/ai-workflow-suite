@@ -1,4 +1,6 @@
 import os
+import base64
+from typing import Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -16,8 +18,6 @@ app.add_middleware(
 )
 
 client = genai.Client()
-
-# --- Serve Frontend Files ---
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 @app.get("/")
@@ -28,11 +28,14 @@ async def serve_index():
 async def serve_script():
     return FileResponse(os.path.join(BASE_DIR, "script.js"))
 
-# --- Input Models ---
+class ExpensePayload(BaseModel):
+    text: Optional[str] = ""
+    image_base64: Optional[str] = None
+    mime_type: Optional[str] = "image/jpeg"
+
 class TextPayload(BaseModel):
     text: str
 
-# --- Structured Output Schemas ---
 class ExpenseExtraction(BaseModel):
     transaction_id: str = Field(description="Receipt number or M-Pesa code, or 'N/A'")
     vendor_or_recipient: str = Field(description="Business name, merchant, or person paid")
@@ -48,15 +51,24 @@ class TriageResult(BaseModel):
     routed_department: str = Field(description="Target queue e.g., Logistics Team, Finance Desk, Customer Care")
     drafted_reply: str = Field(description="Polite, ready-to-send customer response")
 
-# --- Workflow Endpoints ---
 @app.post("/api/extract-expense", response_model=ExpenseExtraction)
-async def extract_expense(payload: TextPayload):
-    if not payload.text.strip():
-        raise HTTPException(status_code=400, detail="Input text cannot be empty.")
+async def extract_expense(payload: ExpensePayload):
+    has_text = bool(payload.text and payload.text.strip())
+    has_image = bool(payload.image_base64)
+    if not has_text and not has_image:
+        raise HTTPException(status_code=400, detail="Provide receipt text or upload a receipt image.")
+
+    contents = []
+    if has_image:
+        raw_bytes = base64.b64decode(payload.image_base64)
+        contents.append(types.Part.from_bytes(data=raw_bytes, mime_type=payload.mime_type or "image/jpeg"))
+    prompt_text = f"Extract structured expense details from this receipt or M-Pesa SMS.\n{payload.text or ''}".strip()
+    contents.append(prompt_text)
+
     try:
         response = client.models.generate_content(
             model="gemini-2.5-flash",
-            contents=f"Extract structured expense details from this receipt or M-Pesa SMS:\n\n{payload.text}",
+            contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction="You are an automated financial data extraction pipeline. Extract exact figures and categorize accurately.",
                 response_mime_type="application/json",
@@ -66,12 +78,12 @@ async def extract_expense(payload: TextPayload):
         )
         return response.parsed
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Extraction error: {str(e)}")
 
 @app.post("/api/triage-inquiry", response_model=TriageResult)
 async def triage_inquiry(payload: TextPayload):
     if not payload.text.strip():
-        raise HTTPException(status_code=400, detail="Input text cannot be empty.")
+        raise HTTPException(status_code=400, detail="Customer inquiry text cannot be empty.")
     try:
         response = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -85,4 +97,4 @@ async def triage_inquiry(payload: TextPayload):
         )
         return response.parsed
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Triage error: {str(e)}")
